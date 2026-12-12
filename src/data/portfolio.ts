@@ -133,7 +133,6 @@ export const PROJECTS: Project[] = [
     stack: ["PyTorch"],
     stats: [
       ["8.39M", "params per generator"],
-      ["50", "epochs on Monet2Photo"],
     ],
     details: [
       "Built from scratch: two ResNet generators with 6 residual blocks and two patch discriminators (2.76M params each).",
