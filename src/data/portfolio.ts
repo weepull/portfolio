@@ -146,7 +146,8 @@ export const PROJECTS: Project[] = [
       { src: "/img/cyclegan_monet_output.jpg", alt: "The same landscape in Monet style", caption: "Monet out", w: 206, h: 202 },
     ],
     links: [
-      { label: "Paper", href: "https://doi.org/10.56726/IRJMETS75399", primary: true },
+      { label: "Paper (DOI)", href: "https://doi.org/10.56726/IRJMETS75399", primary: true },
+      { label: "Paper (PDF)", href: "/irjmets_certificate.pdf" },
       { label: "Repo", href: "https://github.com/weepull/Image-Style-Transfer-Using-CycleGAN" },
     ],
   },
