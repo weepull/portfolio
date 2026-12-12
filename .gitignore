@@ -37,3 +37,8 @@ next-env.d.ts
 
 # OS cruft
 .DS_Store
+
+# local reference material, not part of the site
+/Portfolio_reference.mp4
+/portfolio-content.zip
+/website references/

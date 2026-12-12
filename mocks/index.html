@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mocks · Vipul Parmar</title>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
+<style>
+  .wrap { padding: 16vh 6vw 20vh; }
+  h1 { font-size: 16vw; line-height: .8; }
+  h1 em { font: italic 400 .3em 'Instrument Serif'; letter-spacing: -.01em; margin-left: .2em; }
+  .intro { display: flex; justify-content: space-between; gap: 4vw; margin: 5vh 0 10vh; max-width: 1200px; }
+  .intro p { max-width: 52ch; font-size: 17px; }
+  .row { display: grid; grid-template-columns: 90px 1fr 1.1fr; gap: 3vw; align-items: center; padding: 4vh 0; border-top: 1px solid var(--line); }
+  .row .n { font: 500 13px 'JetBrains Mono'; }
+  .row h2 { font-size: clamp(36px, 5vw, 80px); font-weight: 800; letter-spacing: -.055em; line-height: .9; }
+  .row h2 em { font-family: 'Instrument Serif'; font-weight: 400; letter-spacing: -.02em; }
+  .row p { max-width: 46ch; margin-top: 14px; font-size: 15.5px; }
+  .row .how { margin-top: 12px; opacity: .7; }
+  .row figure { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); }
+  .row img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s var(--ease); }
+  .row:hover img { transform: scale(1.04); }
+  .row:hover h2 em { color: var(--ember); }
+  @media (max-width: 800px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body id="top">
+<div class="wrap">
+  <h1 class="display">VIPUL<em>Parmar</em></h1>
+  <div class="intro">
+    <p>Five directions for the portfolio, all in red and cream, all built from type and depth. Content comes from CONTENT.md. Press <b>T</b> to swap the palette on any page, and use the bar at the bottom (or Alt + arrow keys) to move between mocks.</p>
+    <p class="mono" style="opacity:.7">Mocks · Dec 2026<br>Not the final build</p>
+  </div>
+
+  <a class="row" href="01-rack-focus.html" data-cursor="open"><span class="n">01</span><div><h2>Rack <em>focus.</em></h2><p>The page is a set of depth layers seen through a lens. Hover anything and the camera pulls focus to it, with blur from real optics. Scrolling dollies the camera forward; the work section racks from one project to the next.</p><div class="how mono">Hover to focus · scroll to dolly</div></div><figure><img src="assets/previews/01.jpg" alt=""></figure></a>
+  <a class="row" href="02-onion-skin.html" data-cursor="open"><span class="n">02</span><div><h2>Onion <em>skin.</em></h2><p>An animation tool's motion language. Letters are spring bodies that leave ghost frames behind them and show their next frames ahead. A dope sheet drops keyframes whenever something moves, and headings smear when you scroll fast.</p><div class="how mono">Push the letters · scroll fast</div></div><figure><img src="assets/previews/02.jpg" alt=""></figure></a>
+  <a class="row" href="03-timecode.html" data-cursor="open"><span class="n">03</span><div><h2>Time<em>code.</em></h2><p>The site is one edit. A film leader counts in, each section is a shot that cuts in with a wipe, iris, dissolve or whip pan, and About plays as subtitles. Timecode runs with scroll, and the scrub bar can be dragged. Scroll up and it rewinds.</p><div class="how mono">Drag the playhead · scroll back to rewind</div></div><figure><img src="assets/previews/03.jpg" alt=""></figure></a>
+  <a class="row" href="04-darkroom.html" data-cursor="open"><span class="n">04</span><div><h2>Dark<em>room.</em></h2><p>Under a safelight, abstract prints develop on drying lines and swing when you scroll. The page follows the darkroom process: develop, contact sheet, fix, lights on. Work is a contact sheet where each print develops as it reaches the centre.</p><div class="how mono">Wave the cursor past the prints</div></div><figure><img src="assets/previews/04.jpg" alt=""></figure></a>
+  <a class="row" href="05-network.html" data-cursor="open"><span class="n">05</span><div><h2>Net<em>work.</em></h2><p>The portfolio is a CNN's forward pass. VIPUL is the input image, and the kernel under your cursor shows its real patch, weights and output. Scrolling turns it into an architecture diagram: conv1 is About, conv2 Experience, the dense layer Work, and the softmax is Contact, where hovering a link shifts the prediction.</p><div class="how mono">Run the kernel · hover the outputs</div></div><figure><img src="assets/previews/05.jpg" alt=""></figure></a>
+</div>
+<script>VP.init({ noNav: true });</script>
+</body>
+</html>

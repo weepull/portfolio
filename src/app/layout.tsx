@@ -1,85 +1,46 @@
-import Navbar from "@/components/navbar";
-import { DATA } from "@/data/resume";
-import { PALETTE } from "@/lib/palette";
-import { cn } from "@/lib/utils";
 import type { Metadata, Viewport } from "next";
-import { Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Inter_Tight, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { PROFILE, SITE_URL } from "@/data/portfolio";
 import "./globals.css";
 
-const fontSans = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
-
-const fontSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-serif",
-});
-
-const fontMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-});
+const sans = Inter_Tight({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif" });
+const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(DATA.url),
-  title: {
-    default: DATA.name,
-    template: `%s | ${DATA.name}`,
-  },
-  description: DATA.description,
+  metadataBase: new URL(SITE_URL),
+  title: { default: PROFILE.name, template: `%s | ${PROFILE.name}` },
+  description: PROFILE.headline,
   openGraph: {
-    title: `${DATA.name}`,
-    description: DATA.description,
-    url: DATA.url,
-    siteName: `${DATA.name}`,
+    title: PROFILE.name,
+    description: PROFILE.headline,
+    url: SITE_URL,
+    siteName: PROFILE.name,
     locale: "en_US",
     type: "website",
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
-  twitter: {
-    title: `${DATA.name}`,
-    card: "summary_large_image",
-  },
+  robots: { index: true, follow: true },
+  twitter: { title: PROFILE.name, card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
-  themeColor: PALETTE.page,
-  colorScheme: "dark",
+  themeColor: "#AB1509",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+// Runs before paint: marks JS as available so the no-JS fallback name hides.
+const boot = `document.documentElement.classList.add('js')`;
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={cn(
-          // Bottom padding clears the fixed dock: its height, its 1rem offset,
-          // breathing room, and the iOS home-indicator inset.
-          "mx-auto min-h-screen max-w-[48rem] bg-page px-6 pt-8 font-sans text-body antialiased pb-[calc(var(--dock-height)+3rem+env(safe-area-inset-bottom))]",
-          fontSans.variable,
-          fontSerif.variable,
-          fontMono.variable
-        )}
-      >
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: boot }} />
         {children}
-        <Navbar />
         <Analytics />
         <SpeedInsights />
       </body>
