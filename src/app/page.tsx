@@ -14,7 +14,7 @@ import {
   type Project,
 } from "@/data/portfolio";
 
-const ext = (href: string) => (href.startsWith("http") || href.endsWith("_certificate.pdf") ? { target: "_blank", rel: "noopener noreferrer" } : {});
+const ext = (href: string) => (href.startsWith("http") || (href.endsWith(".pdf") && href !== PROFILE.resume) ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
 function Ghosted({ children, as: Tag = "h2" }: { children: React.ReactNode; as?: "h2" }) {
   return (
@@ -240,9 +240,14 @@ export default function Page() {
                     <span>{p.title}</span>
                   )}
                   <span className="serif-i venue">{p.venue}</span>
-                  {p.cert && (
-                    <a className="cert mono" href={p.cert} {...ext(p.cert)} target="_blank" rel="noopener">
+                  {p.pdf && (
+                    <a className="cert mono" href={p.pdf} target="_blank" rel="noopener">
                       Paper (PDF)
+                    </a>
+                  )}
+                  {p.cert && (
+                    <a className="cert mono" href={p.cert} target="_blank" rel="noopener">
+                      Certificate of publication
                     </a>
                   )}
                 </div>

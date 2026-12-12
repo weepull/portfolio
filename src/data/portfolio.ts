@@ -146,7 +146,8 @@ export const PROJECTS: Project[] = [
     ],
     links: [
       { label: "Paper (DOI)", href: "https://doi.org/10.56726/IRJMETS75399", primary: true },
-      { label: "Paper (PDF)", href: "/irjmets_certificate.pdf" },
+      { label: "Paper (PDF)", href: "/cyclegan_paper.pdf" },
+      { label: "Certificate of publication", href: "/irjmets_certificate.pdf" },
       { label: "Repo", href: "https://github.com/weepull/Image-Style-Transfer-Using-CycleGAN" },
     ],
   },
@@ -214,6 +215,7 @@ export const PUBLICATIONS = [
     title: "Image Style Transfer Using CycleGAN",
     venue: "IRJMETS, Vol. 07, Issue 05, May 2025",
     href: "https://doi.org/10.56726/IRJMETS75399",
+    pdf: "/cyclegan_paper.pdf",
     cert: "/irjmets_certificate.pdf",
   },
   {
