@@ -383,7 +383,7 @@ export function Onion({ variant, className }: { variant: Variant; className?: st
           </div>
           <div className="hero-meta mono" aria-hidden="true">
             Frame<b ref={frameRef}>0000</b>
-            <span>24 fps · onion skin 4 ◂ ▸ 2</span>
+            <span>24 fps</span>
           </div>
           <div className="hero-curve mono" aria-hidden="true">
             <svg viewBox="0 0 210 150" preserveAspectRatio="none">
