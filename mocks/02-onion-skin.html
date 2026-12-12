@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Onion Skin · Vipul Parmar</title>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
+<script src="content.js"></script>
+<style>
+  .hero { position: relative; height: 100vh; min-height: 680px; overflow: hidden; }
+  /* letters are spring bodies; ghosts are their previous and next frames */
+  .onion { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .onion .L { position: absolute; left: 0; top: 0; line-height: .8; white-space: pre; will-change: transform; }
+  .onion .g { position: absolute; left: 0; top: 0; line-height: .8; white-space: pre; will-change: transform, opacity; }
+  .onion .g.past { color: var(--ember); }
+  .onion .g.next { color: transparent; -webkit-text-stroke: 1.2px var(--deep); }
+  html[data-theme="red"] .onion .g.past { color: #ff8c7a; }
+  html[data-theme="red"] .onion .g.next { -webkit-text-stroke-color: var(--cream-2); }
+  .measure { visibility: hidden; position: absolute; white-space: nowrap; }
+  .name { font: 800 31vw/0.8 'Inter Tight'; letter-spacing: -.035em; }
+  .sub { font: italic 400 8vw/0.8 'Instrument Serif'; }
+
+  /* animation-tool chrome */
+  .curve { position: absolute; right: 4vw; top: 12vh; width: 210px; z-index: 5; }
+  .curve svg { width: 210px; height: 100px; display: block; overflow: visible; }
+  .curve > div { display: flex; justify-content: space-between; margin-top: 8px; opacity: .75; }
+  .meta { position: absolute; left: 4vw; top: 15vh; z-index: 5; }
+  .meta b { display: block; font: 500 40px 'JetBrains Mono'; letter-spacing: -.03em; margin-top: 4px; }
+  .dope { transition: opacity .5s var(--ease); position: fixed; left: 0; right: 0; bottom: 70px; height: 54px; z-index: 30; pointer-events: none; padding: 0 4vw; }
+  .dope .rowl { position: absolute; left: 4vw; right: 4vw; top: 0; height: 100%; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden;
+    background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 12px); background-size: 12px 6px; background-repeat: repeat-x; background-position: 0 0; }
+  .dope .head { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ember); }
+  .dope .head::before { content: attr(data-f); position: absolute; top: -18px; left: -14px; font: 500 10px 'JetBrains Mono'; color: var(--ember); }
+  .dope i { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--fg); transform: rotate(45deg); transition: opacity 2s linear; }
+  .dope .lab { position: absolute; left: 4vw; top: -20px; font: 500 10px 'JetBrains Mono'; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+  .dope .lab2 { left: auto; right: 4vw; }
+
+  section.pad { padding: 20vh 6vw; position: relative; }
+  .kicker { margin-bottom: 4vh; opacity: .7; }
+  h2 { font-size: clamp(44px, 7vw, 120px); font-weight: 800; letter-spacing: -.06em; line-height: .86; }
+  h2 em { font-family: 'Instrument Serif'; font-weight: 400; letter-spacing: -.02em; }
+  .ghosty { will-change: text-shadow; }
+  .about p { font-size: clamp(26px, 3.2vw, 52px); line-height: 1.12; letter-spacing: -.03em; font-weight: 500; max-width: 28ch; }
+  .about .w { opacity: .12; }
+
+  /* work: each project is a keyframe on the dope sheet */
+  .work .list { margin-top: 10vh; border-bottom: 1px solid var(--line); }
+  .work .proj { position: relative; display: grid; grid-template-columns: 70px 1fr; column-gap: 26px; padding: 34px 0 34px 0; border-top: 1px solid var(--line); transition: transform .6s cubic-bezier(.2, .9, .1, 1.15); }
+  .work .proj > * { grid-column: 2; }
+  .work .proj .proj-top { grid-column: 1 / 3; }
+  .work .proj::before { content: ""; position: absolute; left: 22px; top: 92px; width: 14px; height: 14px; background: var(--fg); transform: rotate(45deg); transition: background .3s, transform .5s var(--ease); }
+  .work .proj:hover::before { background: var(--ember); transform: rotate(225deg) scale(1.3); }
+  .work .proj:hover { transform: translateX(24px); }
+  .work .proj .more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .6s var(--ease); }
+  .work .proj .more > div { overflow: hidden; }
+  .work .proj:hover .more, .work .proj.open .more { grid-template-rows: 1fr; }
+  .work .proj h3 { font-size: clamp(30px, 4vw, 64px); }
+  .work .pair { max-width: 460px; }
+
+  /* experience as a timeline with keyframes */
+  .track { position: relative; height: 120px; margin: 10vh 0 6vh; }
+  .track .axis { position: absolute; left: 0; right: 0; top: 60px; height: 1px; background: var(--fg); }
+  .track .tick { position: absolute; top: 52px; font: 500 10px 'JetBrains Mono'; }
+  .track .tick::before { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: 16px; background: currentColor; }
+  .track .tick span { position: absolute; top: 24px; left: -12px; }
+  .track .kf { position: absolute; top: 53px; width: 14px; height: 14px; margin-left: -7px; background: var(--ember); transform: rotate(45deg) scale(0); }
+  .track .kfl { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 14px; opacity: 0; }
+  .track .ease { position: absolute; left: 0; right: 0; top: 0; height: 120px; overflow: visible; }
+  .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6vw; }
+  .contact { min-height: 100vh; overflow: hidden; }
+  .contact .stagec { position: relative; height: 40vh; margin-bottom: 6vh; }
+  .contact .name2 { font: 800 17vw/0.8 'Inter Tight'; letter-spacing: -.06em; }
+  .contact .sub2 { font: italic 400 17vw/0.8 'Instrument Serif'; }
+</style>
+</head>
+<body id="top">
+
+<header class="hero" id="hero">
+  <div class="meta mono">Frame<b id="frame">0001</b><span style="opacity:.7">24 fps · onion skin 4 ◂ ▸ 2</span></div>
+  <div class="curve mono"><svg id="curve" viewBox="0 0 210 150"></svg><div><span id="ename">ease out</span><span id="evel">v 0.00</span></div></div>
+  <div class="onion" id="heroOnion"></div>
+</header>
+
+<section class="pad about" id="about">
+  <div class="kicker mono">About</div>
+  <p id="bio"></p>
+</section>
+
+<section class="pad work" id="work">
+  <div class="kicker mono">Work</div>
+  <h2 class="ghosty">Things in <em>motion.</em></h2>
+  <div class="list" id="list"></div>
+</section>
+
+<section class="pad" id="experience">
+  <div class="kicker mono">Experience</div>
+  <h2 class="ghosty">Keyframes.</h2>
+  <div class="track" id="track"></div>
+  <div class="cols"><div id="exp"></div><div><div class="kicker mono" style="margin-top:26px">Writing</div><div id="pubs"></div><div class="kicker mono" style="margin-top:6vh">Skills</div><div id="skills"></div></div></div>
+</section>
+
+<section class="pad contact" id="contact">
+  <div class="kicker mono">Contact</div>
+  <div class="stagec"><div class="onion" id="helloOnion"></div></div>
+  <div id="links"></div>
+</section>
+
+<div class="dope" id="dope"><span class="lab">Dope sheet</span><span class="lab lab2" id="kcount">0 keys</span><div class="rowl" id="rowl"><div class="head" id="head" data-f="0"></div></div></div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script>
+VP.init({ active: 'Work' });
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const C = VP.C;
+$('#exp').innerHTML = VP.expHTML(); $('#pubs').innerHTML = VP.pubsHTML(); $('#skills').innerHTML = VP.skillsHTML(); $('#links').innerHTML = VP.linksHTML();
+
+// ================= onion-skinned spring letters =================
+const PAST = 4, NEXT = 2, GAP = 3;           // ghost counts, frames between ghosts
+const bodies = [];
+function onion(host, rows) {
+  // rows: [{ text, cls, x (0..1 of width), y (0..1 of height), align }]
+  const set = [];
+  rows.forEach(r => {
+    const m = document.createElement('span'); m.className = 'measure ' + r.cls; host.append(m);
+    const chars = r.whole ? [r.text] : [...r.text]; let acc = 0; const widths = chars.map(ch => { m.textContent = ch; return m.getBoundingClientRect().width; });
+    m.textContent = r.text; const total = m.getBoundingClientRect().width, h = m.getBoundingClientRect().height; m.remove();
+    // kerning-safe x positions: measure each prefix
+    const pre = chars.map((_, i) => { const t = document.createElement('span'); t.className = 'measure ' + r.cls; t.textContent = chars.slice(0, i).join(''); host.append(t); const w = t.getBoundingClientRect().width; t.remove(); return w; });
+    const ox = r.x * host.clientWidth - total * r.align, oy = r.y * host.clientHeight - h / 2;
+    chars.forEach((ch, i) => {
+      const mk = c => { const s = document.createElement('span'); s.className = c + ' ' + r.cls; s.textContent = ch; host.append(s); return s; };
+      const ghosts = [...Array(PAST)].map(() => mk('g past')).concat([...Array(NEXT)].map(() => mk('g next')));
+      const L = mk('L');
+      const b = { L, ghosts, hx: ox + pre[i], hy: oy, x: ox + pre[i], y: oy + h * 1.3, vx: 0, vy: 0, r: 0, vr: 0, hist: [], w: widths[i], h, host, delay: set.length * 0.07 + (r.delay || 0) };
+      set.push(b); bodies.push(b);
+    });
+  });
+  return set;
+}
+const hero = $('#heroOnion');
+let heroSet = onion(hero, [{ text: 'VIPUL', cls: 'name', x: .5, y: .53, align: .5 }, { text: 'Parmar', cls: 'sub', x: .9, y: .77, align: 1, delay: .5, whole: true }]);
+let helloSet = onion($('#helloOnion'), [{ text: 'Say', cls: 'name2', x: 0, y: .5, align: 0 }, { text: 'hello.', cls: 'sub2', x: .3, y: .5, align: 0, delay: .2, whole: true }]);
+
+// ================= dope sheet =================
+const rowl = $('#rowl'); let frameNo = 0, keys = 0, lastKey = -99;
+function dropKey(strength) {
+  if (frameNo - lastKey < 6) return; lastKey = frameNo; keys++;
+  const k = document.createElement('i'); k.style.left = (frameNo % 600) / 600 * 100 + '%'; k.style.opacity = VP.clamp(strength, .35, 1);
+  rowl.append(k); setTimeout(() => (k.style.opacity = 0), 60); setTimeout(() => k.remove(), 2200);
+  $('#kcount').textContent = keys + ' keys';
+}
+
+// ================= easing curve panel: live plot of the strongest letter's speed =================
+const curve = $('#curve'); const samples = [];
+curve.innerHTML = `<path d="M0 150H210M0 0V150" stroke="var(--line)" fill="none"/><path id="cpath" fill="none" stroke="var(--fg)" stroke-width="1.6"/><circle id="cdot" r="4" fill="var(--ember)"/><path d="M0 150C60 150 70 0 210 0" stroke="var(--line)" stroke-dasharray="3 4" fill="none"/>`;
+
+// ================= the frame loop =================
+let mx = -999, my = -999, t0 = performance.now();
+addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+(function frame() {
+  frameNo++;
+  const t = (performance.now() - t0) / 1000, vel = VP.velocity();
+  let maxSpeed = 0;
+  bodies.forEach(b => {
+    const r = b.host.getBoundingClientRect();
+    if (r.bottom < -200 || r.top > innerHeight + 200) return;
+    const active = t > b.delay;
+    // spring toward home (response ~0.45s, slightly underdamped like a hand-set key)
+    let tx = b.hx, ty = active ? b.hy : b.hy + b.h * 1.3;
+    const cx = r.left + b.x + b.w / 2, cy = r.top + b.y + b.h / 2;
+    const dx = cx - mx, dy = cy - my, d = Math.hypot(dx, dy), R = Math.max(160, b.h * .9);
+    if (d < R) { const f = (1 - d / R) ** 2 * 90; tx += dx / d * f; ty += dy / d * f; }
+    ty += vel * 2.2 * (b.h / 400);
+    const k = 0.075, c = 0.78;
+    b.vx = (b.vx + (tx - b.x) * k) * c; b.vy = (b.vy + (ty - b.y) * k) * c; b.vr = (b.vr + (-b.vx * .12 - b.r) * .08) * .8;
+    b.x += b.vx; b.y += b.vy; b.r += b.vr;
+    b.hist.unshift([b.x, b.y, b.r]); if (b.hist.length > PAST * GAP + 1) b.hist.pop();
+    const sp = Math.hypot(b.vx, b.vy); maxSpeed = Math.max(maxSpeed, sp);
+    b.L.style.transform = `translate(${b.x}px,${b.y}px) rotate(${b.r}deg)`;
+    b.L.style.opacity = active ? 1 : 0;
+    b.ghosts.forEach((g, i) => {
+      let p, o;
+      if (i < PAST) { p = b.hist[Math.min(b.hist.length - 1, (i + 1) * GAP)]; o = .5 - i * .1; }
+      else { const n = i - PAST + 1; p = [b.x + b.vx * GAP * n, b.y + b.vy * GAP * n, b.r + b.vr * GAP * n]; o = .55 - n * .15; }
+      const sep = Math.hypot(p[0] - b.x, p[1] - b.y);
+      g.style.opacity = active ? o * VP.clamp(sep / 6, 0, 1) : 0;
+      g.style.transform = `translate(${p[0]}px,${p[1]}px) rotate(${p[2]}deg)`;
+    });
+  });
+  if (maxSpeed > 3) dropKey(maxSpeed / 20);
+  $('#dope').style.opacity = scrollY < innerHeight * .5 ? 1 : 0;
+  // playhead + frame counter
+  $('#head').style.left = (frameNo % 600) / 600 * 100 + '%';
+  $('#head').dataset.f = frameNo % 600;
+  $('#frame').textContent = String(frameNo).padStart(4, '0');
+  // curve panel: last 70 samples of motion
+  samples.push(maxSpeed); if (samples.length > 70) samples.shift();
+  const mxS = Math.max(8, ...samples);
+  $('#cpath').setAttribute('d', samples.map((s, i) => `${i ? 'L' : 'M'}${i * 3} ${150 - s / mxS * 140}`).join(''));
+  $('#cdot').setAttribute('cx', (samples.length - 1) * 3); $('#cdot').setAttribute('cy', 150 - maxSpeed / mxS * 140);
+  $('#evel').textContent = 'v ' + maxSpeed.toFixed(2);
+  $('#ename').textContent = maxSpeed > 6 ? 'overshoot' : maxSpeed > 1 ? 'ease out' : 'hold';
+  // global onion skin on headings: text-shadow ghosts trail the scroll direction
+  const v = VP.clamp(vel, -40, 40);
+  const sh = Math.abs(v) < .3 ? 'none' : [1, 2, 3, 4].map(n => `0 ${-v * n * 1.6}px 0 color-mix(in srgb, var(--ember) ${48 - n * 10}%, transparent)`).join(',');
+  $$('.ghosty, .about p').forEach(h => (h.style.textShadow = sh));
+  requestAnimationFrame(frame);
+})();
+addEventListener('resize', () => location.reload());
+
+// ================= about: words step in like held keys =================
+$('#bio').textContent = C.bio;
+const words = VP.splitWords($('#bio'));
+gsap.to(words, { opacity: 1, ease: 'steps(1)', stagger: .05, scrollTrigger: { trigger: '#bio', start: 'top 80%', end: 'bottom 45%', scrub: true } });
+
+// ================= work list =================
+$('#list').innerHTML = C.projects.map((p, i) => {
+  const html = VP.projectHTML(p, i);
+  // fold everything after the one-liner into an expandable "more"
+  const d = document.createElement('div'); d.innerHTML = html; const a = d.firstElementChild;
+  const more = document.createElement('div'); more.className = 'more'; const inner = document.createElement('div'); more.append(inner);
+  [...a.querySelectorAll('.stats, .ph, .pair, .note-s, .tags, .plinks')].forEach(n => inner.append(n));
+  a.append(more); if (i === 0) a.classList.add('open');
+  return a.outerHTML;
+}).join('');
+
+// ================= experience track: keyframes land as you scroll =================
+const span = [2022, 2027];
+const pos = y => ((y - span[0]) / (span[1] - span[0])) * 100;
+const kfs = [[2022.6, 'Started at SAKEC'], [2026.37, 'Prompt Engineer'], [2026.77, 'AI Developer, Video Generation']];
+$('#track').innerHTML = `<div class="axis"></div>` + [2022, 2023, 2024, 2025, 2026, 2027].map(y => `<div class="tick" style="left:${pos(y)}%"><span>${y}</span></div>`).join('') +
+  kfs.map(([y, l], i) => `<div class="kf" style="left:${pos(y)}%"></div><div class="kfl" style="left:${pos(y)}%;top:${i % 2 ? 84 : 0}px;${i % 2 ? 'margin-top:12px' : ''}">${l}</div>`).join('');
+gsap.to('.track .kf', { scale: 1, rotate: 45, stagger: .25, ease: 'back.out(3)', scrollTrigger: { trigger: '#track', start: 'top 80%', end: 'top 30%', scrub: true } });
+gsap.to('.track .kfl', { opacity: 1, stagger: .25, scrollTrigger: { trigger: '#track', start: 'top 80%', end: 'top 30%', scrub: true } });
+</script>
+</body>
+</html>

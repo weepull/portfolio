@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-force-theme="red">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Darkroom · Vipul Parmar</title>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
+<script src="content.js"></script>
+<style>
+  .room { position: relative; height: 100vh; min-height: 700px; overflow: hidden; }
+  .room::before { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 80% at 50% 30%, transparent 30%, color-mix(in srgb, var(--deep) 70%, transparent)); z-index: 0; pointer-events: none; }
+  .name { position: absolute; left: 0; right: 0; top: 20vh; text-align: center; font-size: 31vw; z-index: 1; white-space: nowrap; }
+  .sub { position: absolute; right: 9vw; top: 67vh; font-size: 6vw; z-index: 6; transform: rotate(-3deg); }
+  .glow { position: fixed; width: 70vmax; height: 70vmax; left: 0; top: 0; margin: -35vmax 0 0 -35vmax; border-radius: 50%; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle, color-mix(in srgb, var(--ember) 55%, transparent), transparent 60%); mix-blend-mode: screen; opacity: .55; }
+  html[data-theme="cream"] .glow { mix-blend-mode: multiply; opacity: .18; }
+  .line { position: absolute; left: 0; width: 100%; height: 240px; pointer-events: none; overflow: visible; }
+  .line.back { top: 13vh; z-index: 3; filter: blur(1.6px); opacity: .85; }
+  .line.front { top: 30vh; z-index: 5; }
+  .print { position: absolute; top: 0; transform-origin: 50% -14px; z-index: 4; }
+  .print.front { z-index: 5; }
+  .print canvas { display: block; box-shadow: 0 26px 40px -18px rgba(30, 0, 0, .6); }
+  .print::before, .frame::before { content: ""; position: absolute; left: 50%; top: -22px; width: 12px; height: 30px; margin-left: -6px; border-radius: 3px; background: var(--deep); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fg) 40%, transparent); z-index: 2; }
+  .print .cap { position: absolute; left: 0; bottom: -24px; font: 500 9px 'JetBrains Mono'; letter-spacing: .08em; text-transform: uppercase; opacity: .75; white-space: nowrap; }
+  .back-prints .print { filter: blur(1.4px) brightness(.85); }
+  .timer { position: absolute; top: 12vh; right: 4.2vw; z-index: 6; text-align: right; }
+  .timer b { display: block; font: 500 44px 'JetBrains Mono'; letter-spacing: -.02em; }
+  .note { position: absolute; left: 4.2vw; bottom: 10vh; z-index: 6; max-width: 30ch; }
+  .note .serif-i { font-size: 26px; line-height: 1.15; display: block; margin-top: 8px; text-transform: none; }
+
+  /* process rail: the page follows a darkroom process */
+  .process { transition: opacity .5s var(--ease); position: fixed; right: 28px; top: 50%; transform: translateY(-50%); z-index: 40; list-style: none; text-align: right; }
+  .process li { font: 500 10px 'JetBrains Mono'; letter-spacing: .1em; text-transform: uppercase; padding: 8px 0; opacity: .35; transition: opacity .4s; }
+  .process li b { font-weight: 500; margin-left: 8px; display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; vertical-align: 0; }
+  .process li.on { opacity: 1; } .process li.on b { background: var(--ember); border-color: var(--ember); }
+
+  section.pad { padding: 22vh 6vw; position: relative; }
+  .kicker { margin-bottom: 4vh; opacity: .7; }
+  h2 { font-size: clamp(44px, 7vw, 120px); font-weight: 800; letter-spacing: -.06em; line-height: .86; }
+  h2 em { font-family: 'Instrument Serif'; font-weight: 400; letter-spacing: -.02em; }
+  .about p { font-size: clamp(26px, 3.2vw, 52px); line-height: 1.12; letter-spacing: -.03em; font-weight: 500; max-width: 28ch; will-change: filter; }
+
+  .sheet { height: 460vh; }
+  .sheet .stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+  .sheet h2 { position: absolute; top: 13vh; left: 4.2vw; z-index: 3; }
+  .track { position: absolute; top: 36vh; left: 0; display: flex; gap: 6vw; padding-left: 40vw; will-change: transform; }
+  .track svg.wire { position: absolute; left: 0; top: -40px; height: 60px; overflow: visible; }
+  .frame { position: relative; width: 26vw; min-width: 300px; flex: none; transform-origin: 50% -30px; }
+  .frame canvas { width: 100%; height: auto; display: block; box-shadow: 0 30px 50px -24px rgba(30, 0, 0, .65); }
+  .frame .meta { display: flex; justify-content: space-between; margin-top: 16px; }
+  .frame .proj h3 { font-size: 26px; margin-top: 8px; }
+  .frame .proj-sub { font-size: 17px; }
+  .frame .proj-line { font-size: 14px; margin-top: 8px; }
+  .frame .tags { margin-top: 12px; }
+  .frame .plinks { margin-top: 12px; font-size: 13px; }
+  .frame .stats, .frame .note-s, .frame .ph, .frame .pair, .frame .proj-top .num { display: none; }
+  .edge { position: absolute; left: 0; right: 0; bottom: 14vh; display: flex; justify-content: space-between; padding: 0 4.2vw; font: 500 11px 'JetBrains Mono'; letter-spacing: .12em; opacity: .6; }
+
+  .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6vw; margin-top: 8vh; }
+  .lights { min-height: 100vh; display: grid; place-items: center; text-align: center; background: var(--fg); color: var(--bg); padding: 14vh 6vw; }
+  .lights h2 { font-size: 13vw; line-height: .82; }
+  .lights button { all: unset; cursor: pointer; margin-top: 6vh; display: inline-block; padding: 18px 28px; border-radius: 999px; border: 1px solid var(--bg); font: 500 12px 'JetBrains Mono'; letter-spacing: .1em; text-transform: uppercase; }
+  .lights .clinks { max-width: 760px; margin: 8vh auto 0; text-align: left; }
+  .lights .clink { border-color: color-mix(in srgb, var(--bg) 25%, transparent); }
+</style>
+</head>
+<body id="top">
+<header class="room" id="room">
+  <h1 class="name display" aria-label="Vipul Parmar">VIPUL</h1>
+  <svg class="line back" id="lineBack"></svg>
+  <div class="back-prints" id="backPrints"></div>
+  <svg class="line front" id="lineFront"></svg>
+  <div id="frontPrints"></div>
+  <div class="sub serif-i">Parmar</div>
+  <div class="timer mono">Developing<b id="timer">00:00</b></div>
+  <div class="note mono">Safelight on<span class="serif-i">Everything here develops slowly. Scroll to let it.</span></div>
+</header>
+<div class="glow" id="glow"></div>
+<ul class="process" id="process"><li data-t="#room">Expose<b></b></li><li data-t="#about">Develop<b></b></li><li data-t="#work">Contact sheet<b></b></li><li data-t="#experience">Fix<b></b></li><li data-t="#contact">Lights on<b></b></li></ul>
+
+<section class="pad about" id="about">
+  <div class="kicker mono">Develop · About</div>
+  <p id="bio"></p>
+</section>
+
+<section class="sheet" id="work">
+  <div class="stage">
+    <h2>Contact <em>sheet.</em></h2>
+    <div class="track" id="track"><svg class="wire" id="wire"></svg></div>
+  </div>
+</section>
+
+<section class="pad" id="experience">
+  <div class="kicker mono">Fix · Experience</div>
+  <h2>Fixed <em>in place.</em></h2>
+  <div class="cols"><div id="exp"></div><div><div class="kicker mono" style="margin-top:26px">Writing</div><div id="pubs"></div><div class="kicker mono" style="margin-top:6vh">Skills</div><div id="skills"></div></div></div>
+</section>
+
+<section class="lights" id="contact">
+  <div>
+    <div class="mono" style="opacity:.7;margin-bottom:4vh">Washed · dried · ready</div>
+    <h2>Let’s develop<br><em>something.</em></h2>
+    <button id="lightsBtn" data-cursor="click">Switch the lights ↺</button>
+    <div class="clinks" id="links"></div>
+  </div>
+</section>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script>
+VP.init({ active: 'Work' });
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const C = VP.C;
+$('#exp').innerHTML = VP.expHTML(); $('#pubs').innerHTML = VP.pubsHTML(); $('#skills').innerHTML = VP.skillsHTML(); $('#links').innerHTML = VP.linksHTML();
+$('#lightsBtn').onclick = VP.toggleTheme;
+gsap.from(VP.splitChars($('.name')), { opacity: 0, filter: 'blur(14px)', duration: 2.4, stagger: .14, ease: 'power2.out' });
+
+// ---------- prints: duotone, generated. Hero prints are abstract only ----------
+const DARK = '#3d0603', MID = '#AB1509', LIGHT = '#FFF7D3';
+const scenes = {
+  sea(c, w, h) { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, LIGHT); g.addColorStop(.55, '#e9b8a0'); g.addColorStop(.56, MID); g.addColorStop(1, DARK); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = LIGHT; c.beginPath(); c.arc(w * .62, h * .5, w * .12, Math.PI, 0); c.fill(); c.strokeStyle = LIGHT; for (let i = 0; i < 14; i++) { c.globalAlpha = .5 - i * .03; c.beginPath(); c.moveTo(w * (.4 + Math.random() * .1), h * (.6 + i * .028)); c.lineTo(w * (.75 + Math.random() * .1), h * (.6 + i * .028)); c.stroke(); } c.globalAlpha = 1; },
+  rings(c, w, h) { c.fillStyle = DARK; c.fillRect(0, 0, w, h); c.strokeStyle = LIGHT; for (let r = 8; r < w; r += 11) { c.globalAlpha = 1 - r / w; c.lineWidth = 2; c.beginPath(); c.arc(w * .5, h * .58, r, 0, 7); c.stroke(); } c.globalAlpha = 1; },
+  dots(c, w, h) { c.fillStyle = LIGHT; c.fillRect(0, 0, w, h); c.fillStyle = MID; for (let y = 16; y < h; y += 16) for (let x = 16; x < w; x += 16) { const d = Math.hypot(x - w * .55, y - h * .45); if (d > w * .2) { c.beginPath(); c.arc(x, y, 2.6 + Math.sin(x * .05 + y * .03) * 1.2, 0, 7); c.fill(); } } },
+  waves(c, w, h) { c.fillStyle = MID; c.fillRect(0, 0, w, h); c.strokeStyle = LIGHT; c.lineWidth = 2; for (let i = 0; i < 22; i++) { c.globalAlpha = .25 + (i / 22) * .7; c.beginPath(); for (let x = 0; x <= w; x += 4) c.lineTo(x, h * .12 + i * h * .038 + Math.sin(x * .03 + i * .5) * 8); c.stroke(); } c.globalAlpha = 1; },
+  moon(c, w, h) { c.fillStyle = DARK; c.fillRect(0, 0, w, h); c.fillStyle = LIGHT; c.beginPath(); c.arc(w * .5, h * .42, w * .26, 0, 7); c.fill(); c.fillStyle = DARK; c.beginPath(); c.arc(w * .62, h * .36, w * .24, 0, 7); c.fill(); c.fillStyle = LIGHT; for (let i = 0; i < 60; i++) c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); },
+  rays(c, w, h) { c.fillStyle = LIGHT; c.fillRect(0, 0, w, h); c.strokeStyle = MID; c.lineWidth = 3; for (let i = 0; i < 26; i++) { const a = Math.PI * (i / 25); c.beginPath(); c.moveTo(w * .5, h * .95); c.lineTo(w * .5 + Math.cos(a) * w, h * .95 - Math.sin(a) * w); c.stroke(); } c.fillStyle = MID; c.beginPath(); c.arc(w * .5, h * .95, w * .16, Math.PI, 0); c.fill(); },
+  // ----- contact sheet prints: each one honest to its project -----
+  halfspace(c, w, h) { // a tactics board: pitch lines, two shapes of dots
+    c.fillStyle = MID; c.fillRect(0, 0, w, h); c.strokeStyle = LIGHT; c.lineWidth = 2; c.globalAlpha = .8;
+    const m = 24; c.strokeRect(m, m, w - m * 2, h - m * 2); c.beginPath(); c.moveTo(w / 2, m); c.lineTo(w / 2, h - m); c.stroke();
+    c.beginPath(); c.arc(w / 2, h / 2, h * .16, 0, 7); c.stroke(); c.strokeRect(m, h * .3, w * .12, h * .4); c.strokeRect(w - m - w * .12, h * .3, w * .12, h * .4);
+    c.globalAlpha = 1; const A = [[.2, .3], [.22, .62], [.33, .2], [.36, .48], [.34, .78], [.46, .36], [.47, .64]], B = [[.58, .42], [.6, .7], [.68, .22], [.7, .5], [.72, .8], [.84, .4], [.83, .62]];
+    A.forEach(([x, y]) => { c.fillStyle = LIGHT; c.beginPath(); c.arc(x * w, y * h, 7, 0, 7); c.fill(); });
+    B.forEach(([x, y]) => { c.fillStyle = DARK; c.beginPath(); c.arc(x * w, y * h, 7, 0, 7); c.fill(); c.strokeStyle = LIGHT; c.lineWidth = 1.5; c.stroke(); });
+    c.setLineDash([4, 5]); c.strokeStyle = LIGHT; c.beginPath(); c.moveTo(A[3][0] * w, A[3][1] * h); c.quadraticCurveTo(w * .5, h * .2, A[5][0] * w + 60, A[5][1] * h - 20); c.stroke(); c.setLineDash([]);
+  },
+  sam3(c, w, h) { // one subject, frame by frame; one frame morphs
+    c.fillStyle = LIGHT; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++) { const x = w * (.12 + i * .15), y = h * .5, bad = i === 4; c.strokeStyle = bad ? '#D23A2C' : MID; c.lineWidth = bad ? 3 : 2; c.beginPath();
+      for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, r = h * .13 * (1 + (bad ? .35 * Math.sin(t * 3) : .04 * Math.sin(t * 2 + i))); c.lineTo(x + Math.cos(t) * r * .7, y + Math.sin(t) * r); } c.closePath(); c.stroke();
+      c.fillStyle = MID; c.font = '11px JetBrains Mono'; c.fillText('f' + (i + 1), x - 7, h * .82); }
+    c.fillStyle = '#D23A2C'; c.fillText('morph', w * .72 - 16, h * .2);
+  },
+  pneumonia(c, w, h) { // the real numbers: 73.9% vs 89.3% test accuracy
+    c.fillStyle = DARK; c.fillRect(0, 0, w, h); const base = h * .86, s = h * .7;
+    c.fillStyle = LIGHT; c.globalAlpha = .4; c.fillRect(w * .18, base - .739 * s, w * .24, .739 * s); c.globalAlpha = 1; c.fillRect(w * .58, base - .893 * s, w * .24, .893 * s);
+    c.font = `${w * .065}px JetBrains Mono`; c.fillText('73.9', w * .2, base - .739 * s - 10); c.fillText('89.3', w * .6, base - .893 * s - 10);
+    c.font = '11px JetBrains Mono'; c.globalAlpha = .7; c.fillText('CUSTOM CNN', w * .18, h * .95); c.fillText('RESNET-18', w * .58, h * .95); c.globalAlpha = 1;
+  },
+  cxr(c, w, h) { // research only: typographic print, no imagery
+    c.fillStyle = LIGHT; c.fillRect(0, 0, w, h); c.fillStyle = MID; c.font = `italic ${w * .1}px Instrument Serif`; c.fillText('Research', w * .08, h * .42);
+    c.font = `${w * .04}px JetBrains Mono`; c.fillText('SEP 2025 TO JUN 2026', w * .08, h * .58); c.fillText('ICNDIA 2026 · ACCEPTED', w * .08, h * .68);
+  },
+};
+const imgCache = {};
+function loadImg(src) { return imgCache[src] || (imgCache[src] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; })); }
+scenes.cyclegan = (c, w, h, src) => { c.fillStyle = LIGHT; c.fillRect(0, 0, w, h); };
+function makePrint(kind, w, h) {
+  const src = document.createElement('canvas'); src.width = w; src.height = h; const sc = src.getContext('2d'); scenes[kind](sc, w, h);
+  const noise = document.createElement('canvas'); noise.width = w; noise.height = h; const nc = noise.getContext('2d');
+  const id = nc.createImageData(w, h); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = 255; id.data[i + 1] = 247 - v * .4; id.data[i + 2] = 211 - v * .6; id.data[i + 3] = 255; } nc.putImageData(id, 0, 0);
+  const out = document.createElement('canvas'); out.width = w; out.height = h; out.style.width = w + 'px';
+  const oc = out.getContext('2d'); let last = 0;
+  out.develop = d => { last = d; oc.globalAlpha = 1; oc.fillStyle = LIGHT; oc.fillRect(0, 0, w, h); oc.globalAlpha = Math.min(1, d * 1.15); oc.filter = `blur(${(1 - d) * 6}px) contrast(${.4 + d * .6})`; oc.drawImage(src, 0, 0); oc.filter = 'none'; oc.globalAlpha = (1 - d) * .55 + .06; oc.drawImage(noise, (Math.random() * 6) | 0, (Math.random() * 6) | 0); oc.globalAlpha = 1; };
+  if (kind === 'cyclegan') Promise.all(C.projects.find(p => p.id === 'cyclegan').img.map(loadImg)).then(([a, b]) => {
+    const pw = w * .42; sc.drawImage(a, w * .05, h * .16, pw, pw); sc.drawImage(b, w * .53, h * .16, pw, pw);
+    sc.fillStyle = MID; sc.font = '11px JetBrains Mono'; sc.fillText('PHOTO IN', w * .05, h * .16 + pw + 18); sc.fillText('MONET OUT', w * .53, h * .16 + pw + 18); out.develop(last);
+  });
+  out.develop(0); return out;
+}
+
+// ---------- drying lines with swinging prints ----------
+const hung = [];
+function hang(container, svgId, kinds, sizes, sag, front) {
+  const W = innerWidth, xs = kinds.map((_, i) => W * (.1 + i * (.8 / (kinds.length - 1))));
+  const yOf = x => sag * 4 * (x / W) * (1 - x / W) + 20;
+  $(svgId).innerHTML = `<path d="M-20 20 Q ${W / 2} ${20 + sag * 2} ${W + 20} 20" fill="none" stroke="var(--fg)" stroke-width="${front ? 1.4 : 1}" opacity=".8"/>`;
+  kinds.forEach((k, i) => {
+    const el = document.createElement('div'); el.className = 'print' + (front ? ' front' : '');
+    const [w, h] = sizes[i % sizes.length];
+    const cv = makePrint(k, w, h); el.append(cv);
+    el.insertAdjacentHTML('beforeend', `<span class="cap">${String(i + 1).padStart(2, '0')}${front ? 'A' : 'B'} · ${k}</span>`);
+    el.style.left = (xs[i] - w / 2) + 'px'; el.style.top = (parseFloat(getComputedStyle($(svgId)).top) + yOf(xs[i]) + 12) + 'px';
+    container.append(el);
+    hung.push({ el, cv, a: 0, v: 0, d: 0, delay: .4 + Math.random() * 1.6 + (front ? .6 : 0), x: xs[i] });
+  });
+}
+hang($('#backPrints'), '#lineBack', ['moon', 'dots', 'rays', 'waves', 'sea', 'rings'], [[120, 150], [110, 140], [130, 160]], 60, false);
+hang($('#frontPrints'), '#lineFront', ['sea', 'rings', 'waves', 'dots'], [[220, 280], [200, 250], [240, 300]], 90, true);
+
+let t0 = performance.now(), mouseX = 0, lastMX = 0;
+addEventListener('pointermove', e => { mouseX = e.clientX; $('#glow').style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; });
+$('#glow').style.transform = `translate(${innerWidth / 2}px, ${innerHeight * .4}px)`;
+(function swing() {
+  const t = (performance.now() - t0) / 1000, vel = VP.velocity(), mv = mouseX - lastMX; lastMX = mouseX;
+  hung.forEach((p, i) => {
+    // pendulum spring: gravity restores; scroll velocity and a passing cursor push
+    const near = Math.max(0, 1 - Math.abs(mouseX - p.x) / 140);
+    const force = -vel * .0016 + mv * near * .0025 + Math.sin(t * .7 + i) * .00012;
+    p.v += (-p.a * 0.028) + force; p.v *= .965; p.a += p.v;
+    p.el.style.transform = `rotate(${p.a * 57.3}deg)`;
+    const d = VP.clamp((t - p.delay) / 3.2, 0, 1);
+    if (d !== p.d || d < 1) { p.cv.develop(d); p.d = d; }
+  });
+  $('#timer').textContent = `00:${String(Math.floor(Math.min(t, 59.99))).padStart(2, '0')}`;
+  requestAnimationFrame(swing);
+})();
+
+// ---------- develop: the bio comes up out of the paper as you scroll ----------
+$('#bio').textContent = C.bio;
+ScrollTrigger.create({ trigger: '#about', start: 'top 85%', end: 'center 45%', onUpdate: s => {
+  const d = s.progress; $('#bio').style.filter = `blur(${(1 - d) * 7}px) contrast(${.3 + d * .7})`; $('#bio').style.opacity = .15 + d * .85;
+} });
+$('#bio').style.filter = 'blur(7px)'; $('#bio').style.opacity = .15;
+
+// ---------- contact sheet: frames develop as they reach the centre ----------
+const kinds = { halfspace: 'halfspace', sam3: 'sam3', pneumonia: 'pneumonia', cyclegan: 'cyclegan', cxr: 'cxr' };
+const track = $('#track');
+const fobjs = C.projects.map((p, i) => {
+  const el = document.createElement('div'); el.className = 'frame';
+  const cv = makePrint(kinds[p.id], 560, 380); cv.style.width = '100%'; el.append(cv);
+  el.insertAdjacentHTML('beforeend', `<div class="meta mono"><span>${i + 1}A</span><span>${p.status}</span></div>${VP.projectHTML(p, i)}`);
+  track.append(el); return { el, cv, a: 0, v: 0, dev: 0 };
+});
+const lastFrame = () => fobjs[fobjs.length - 1].el;
+function sizeWire() {
+  const W = lastFrame().offsetLeft + lastFrame().offsetWidth + innerWidth * .5;
+  $('#wire').setAttribute('width', W);
+  $('#wire').innerHTML = `<path d="M0 30 Q ${W / 2} 70 ${W} 30" stroke="var(--fg)" fill="none" stroke-width="1.2" opacity=".7"/>`;
+}
+sizeWire(); addEventListener('resize', sizeWire);
+ScrollTrigger.create({ trigger: '.sheet', start: 'top top', end: 'bottom bottom', onUpdate: s => {
+  const max = lastFrame().offsetLeft + lastFrame().offsetWidth / 2 - innerWidth * .5;
+  track.style.transform = `translateX(${-s.progress * max}px)`;
+  fobjs.forEach(f => {
+    const r = f.el.getBoundingClientRect(), c = (r.left + r.width / 2) / innerWidth;
+    const d = VP.clamp(1 - Math.abs(c - .5) * 2.2, 0, 1);
+    f.dev = Math.max(f.dev, d); f.cv.develop(f.dev);   // once developed, a print stays developed
+  });
+} });
+(function sway() {
+  const vel = VP.velocity();
+  fobjs.forEach(f => { f.v += -f.a * .03 + vel * .0012; f.v *= .95; f.a += f.v; f.el.style.transform = `rotate(${f.a * 40}deg)`; });
+  requestAnimationFrame(sway);
+})();
+
+// ---------- process rail ----------
+const steps = $$('#process li');
+steps.forEach(li => li.onclick = () => VP.lenis && VP.lenis.scrollTo($(li.dataset.t), { duration: 1.6 }));
+addEventListener('scroll', () => {
+  let on = 0; steps.forEach((li, i) => { if ($(li.dataset.t).getBoundingClientRect().top < innerHeight * .5) on = i; });
+  steps.forEach((li, i) => li.classList.toggle('on', i === on));
+  $('#process').style.opacity = scrollY > innerHeight * .6 ? 1 : 0;
+}, { passive: true });
+steps[0].classList.add('on'); $('#process').style.opacity = 0;
+</script>
+</body>
+</html>

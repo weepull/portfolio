@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en" data-force-theme="red">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Network · Vipul Parmar</title>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
+<script src="content.js"></script>
+<style>
+  /* the whole page is one forward pass. The canvas is the network; sections are its layers. */
+  #net { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; }
+  main { position: relative; z-index: 2; }
+  section { position: relative; min-height: 100vh; }
+  .hero { height: 100vh; pointer-events: none; }
+  .hero .sub { position: absolute; right: 10vw; top: 70vh; font-size: 6vw; pointer-events: none; }
+  .hero .meta { position: absolute; left: 4vw; bottom: 12vh; }
+  .hero .hint { position: absolute; right: 4vw; bottom: 12vh; text-align: right; opacity: .7; }
+
+  .panel { width: min(560px, 40vw); margin-left: 5vw; padding: 26vh 0 18vh; }
+  .layer-tag { display: inline-flex; gap: 10px; align-items: center; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; margin-bottom: 4vh; background: var(--glass); backdrop-filter: blur(10px); }
+  .layer-tag i { width: 8px; height: 8px; border-radius: 2px; background: var(--fg); }
+  h2 { font-size: clamp(40px, 5.4vw, 92px); font-weight: 800; letter-spacing: -.06em; line-height: .86; margin-bottom: 4vh; }
+  h2 em { font-family: 'Instrument Serif'; font-weight: 400; letter-spacing: -.02em; }
+  .about p { font-size: clamp(20px, 1.9vw, 30px); line-height: 1.22; letter-spacing: -.02em; font-weight: 500; }
+  .card { background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 14px; padding: 4px 22px; }
+  .exp { grid-template-columns: 1fr; gap: 4px; padding: 18px 0; } .exp:first-child { border-top: 0; }
+  .exp h4 { font-size: 21px; } .exp ul { font-size: 14px; }
+  .work .proj { padding: 22px 0; border-top: 1px solid var(--line); transition: padding .4s var(--ease); }
+  .work .proj:first-child { border-top: 0; }
+  .work .proj h3 { font-size: 28px; }
+  .work .proj .stats dt { font-size: 22px; }
+  .work .proj.lit { padding-left: 12px; }
+  .work .proj.lit h3 { color: var(--cream); }
+  html[data-theme="cream"] .work .proj.lit h3 { color: var(--ember); }
+  .work .pair { max-width: 320px; }
+
+  /* kernel readout follows the cursor in the hero */
+  .readout { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; padding: 12px 14px; border-radius: 12px; font: 500 10px/1.5 'JetBrains Mono'; letter-spacing: .04em; opacity: 0; transition: opacity .25s;
+    background: color-mix(in srgb, var(--deep) 88%, transparent); color: var(--cream); backdrop-filter: blur(10px); box-shadow: 0 20px 40px -20px rgba(0,0,0,.5); }
+  .readout .m { display: grid; grid-template-columns: repeat(3, 26px); gap: 2px; margin: 6px 0; }
+  .readout .m span { text-align: center; padding: 2px 0; border-radius: 3px; background: rgba(255, 247, 211, .08); }
+  .readout .row { display: flex; gap: 14px; align-items: center; }
+  .readout b { font-size: 16px; font-weight: 500; }
+  .softmax a { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 0; border-top: 1px solid var(--line); }
+  .softmax a:first-child { border-top: 0; }
+  .softmax a b { font-size: clamp(20px, 2vw, 30px); letter-spacing: -.03em; }
+  .softmax a .p { font: 500 12px 'JetBrains Mono'; opacity: .8; }
+  .pred { margin-top: 3vh; opacity: .8; }
+</style>
+</head>
+<body id="top">
+<canvas id="net"></canvas>
+<div class="readout" id="readout"></div>
+
+<main>
+  <section class="hero" data-layer="0">
+    <div class="sub serif-i">Parmar</div>
+    <div class="meta mono">Input · 1 × 96 × 32</div>
+    <div class="hint mono">Move over the grid to run the kernel.<br>Scroll for the forward pass.</div>
+  </section>
+
+  <section class="about" id="about" data-layer="1">
+    <div class="panel">
+      <div class="layer-tag mono"><i></i>conv1 · 8 × 96 × 32 · 3×3</div>
+      <h2>Low level <em>features.</em></h2>
+      <p id="bio"></p>
+    </div>
+  </section>
+
+  <section id="experience" data-layer="2">
+    <div class="panel">
+      <div class="layer-tag mono"><i></i>pool + conv2 · 16 × 48 × 16</div>
+      <h2>Deeper <em>layers.</em></h2>
+      <div class="card" id="exp"></div>
+      <div class="card" style="margin-top:3vh"><div class="mono" style="padding-top:16px;opacity:.7">Writing</div><div id="pubs"></div></div>
+      <div class="card" style="margin-top:3vh"><div class="mono" style="padding-top:16px;opacity:.7">Skills</div><div id="skills"></div></div>
+    </div>
+  </section>
+
+  <section class="work" id="work" data-layer="3">
+    <div class="panel">
+      <div class="layer-tag mono"><i></i>dense · 5 units</div>
+      <h2>What it <em>learned.</em></h2>
+      <div class="card" id="list"></div>
+    </div>
+  </section>
+
+  <section id="contact" data-layer="4">
+    <div class="panel">
+      <div class="layer-tag mono"><i></i>softmax · 4 classes</div>
+      <h2>Output: <em>say hello.</em></h2>
+      <div class="card softmax" id="links"></div>
+      <div class="pred mono" id="pred">argmax → Email</div>
+    </div>
+  </section>
+</main>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script>
+VP.init({ active: 'Work' });
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const C = VP.C;
+$('#bio').textContent = C.bio;
+$('#exp').innerHTML = VP.expHTML(); $('#pubs').innerHTML = VP.pubsHTML(); $('#skills').innerHTML = VP.skillsHTML();
+$('#list').innerHTML = VP.workHTML();
+$('#links').innerHTML = C.links.map((l, i) => `<a href="${l.href}"${VP.ext(l.href)} data-i="${i}" data-cursor="${l.label === 'Email' ? 'write' : 'open'}"><span class="mono">${l.label}</span><b>${l.text}</b><span class="p" id="p${i}">0.25</span></a>`).join('');
+
+const cv = $('#net'), ctx = cv.getContext('2d');
+let W, H, DPR;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+resize(); addEventListener('resize', resize);
+
+// ---------------- colours from the theme ----------------
+const hex = s => { s = s.trim(); if (s.startsWith('#')) { const n = parseInt(s.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; } const m = s.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0]; };
+let COL = {};
+function readColours() { COL = { bg: hex(VP.css('--bg')), fg: hex(VP.css('--fg')), deep: hex(VP.css('--deep')), ember: hex(VP.css('--ember')) }; }
+const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+// ---------------- real convolutions over the VIPUL raster ----------------
+const GW = 96, GH = 32;
+let input, conv1 = [], pool1 = [], conv2 = [], maps1 = [], maps2 = [];
+const K = {
+  'sobel x': [-1, 0, 1, -2, 0, 2, -1, 0, 1], 'sobel y': [-1, -2, -1, 0, 0, 0, 1, 2, 1], 'diag ↗': [0, 1, 2, -1, 0, 1, -2, -1, 0], 'diag ↘': [2, 1, 0, 1, 0, -1, 0, -1, -2],
+  'outline': [0, -1, 0, -1, 4, -1, 0, -1, 0], 'blur': [1, 1, 1, 1, 1, 1, 1, 1, 1].map(v => v / 9), 'sharpen': [0, -1, 0, -1, 5, -1, 0, -1, 0], 'emboss': [-2, -1, 0, -1, 1, 1, 0, 1, 2],
+};
+const KN = Object.keys(K);
+function conv(src, w, h, k) {
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const xx = x + i, yy = y + j; if (xx >= 0 && yy >= 0 && xx < w && yy < h) s += src[yy * w + xx] * k[(j + 1) * 3 + i + 1]; }
+    out[y * w + x] = s;
+  }
+  return out;
+}
+const relu = a => a.map(v => Math.max(0, v));
+const norm = a => { let m = 0; a.forEach(v => (m = Math.max(m, v))); return m ? a.map(v => v / m) : a; };
+const pool = (a, w, h) => { const o = new Float32Array((w / 2) * (h / 2)); for (let y = 0; y < h / 2; y++) for (let x = 0; x < w / 2; x++) o[y * (w / 2) + x] = Math.max(a[(2 * y) * w + 2 * x], a[(2 * y) * w + 2 * x + 1], a[(2 * y + 1) * w + 2 * x], a[(2 * y + 1) * w + 2 * x + 1]); return o; };
+function rasterise() {
+  const c = document.createElement('canvas'); c.width = GW; c.height = GH; const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, GW, GH); x.fillStyle = '#fff'; x.font = '800 33px "Inter Tight"'; x.textBaseline = 'alphabetic'; x.textAlign = 'center';
+  x.save(); x.translate(GW / 2, 29); x.scale(1.02, 1); x.fillText('VIPUL', 0, 0); x.restore();
+  const d = x.getImageData(0, 0, GW, GH).data; input = new Float32Array(GW * GH); for (let i = 0; i < GW * GH; i++) input[i] = d[i * 4] / 255;
+  conv1 = KN.map(n => norm(relu(conv(input, GW, GH, K[n]))));
+  pool1 = conv1.map(m => pool(m, GW, GH));
+  conv2 = [...Array(16)].map((_, j) => norm(relu(conv(pool1[j % 8], GW / 2, GH / 2, K[KN[(j * 3 + 1) % 8]]).map((v, i, a) => v + .5 * conv(pool1[(j + 3) % 8], GW / 2, GH / 2, K[KN[(j * 5 + 2) % 8]])[i]))));
+}
+function paintMaps() {
+  const lo = mix(COL.bg, COL.deep, .55), hi = COL.fg;
+  const paint = (m, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); const id = x.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) { const col = mix(lo, hi, Math.pow(m[i], .8)); id.data.set([col[0], col[1], col[2], 255], i * 4); } x.putImageData(id, 0, 0); return c; };
+  maps1 = conv1.map(m => paint(m, GW, GH)); maps2 = conv2.map(m => paint(m, GW / 2, GH / 2));
+}
+
+// ---------------- architecture in world units ----------------
+const L = [
+  { name: 'input', x: 0, n: 1, w: GW, h: GH, cell: 10, dx: 0 },
+  { name: 'conv1', x: 1250, n: 8, w: GW, h: GH, cell: 3.4, dx: 16 },
+  { name: 'conv2', x: 1700, n: 16, w: GW / 2, h: GH / 2, cell: 4.4, dx: 10 },
+  { name: 'dense', x: 2150, n: 5 },
+  { name: 'softmax', x: 2480, n: 4 },
+];
+// camera keyframes: focus world x, zoom, oblique amount, where the focus sits on screen
+const CAM = () => [
+  { fx: 0, zoom: Math.min(W * .84 / 960, H * .5 / 320), ob: 0, sx: .5, sy: .47 },
+  { fx: L[1].x + 60, zoom: Math.min(1.35, W / 1100), ob: 1, sx: .7, sy: .5 },
+  { fx: L[2].x + 80, zoom: Math.min(1.7, W / 820), ob: 1, sx: .7, sy: .5 },
+  { fx: L[3].x - 40, zoom: Math.min(1.25, W / 1150), ob: 1, sx: .68, sy: .5 },
+  { fx: L[4].x - 60, zoom: Math.min(1.25, W / 1150), ob: 1, sx: .66, sy: .5 },
+];
+let cam = { ...CAM()[0] }, camT = 0;
+const ANG = 34 * Math.PI / 180, F = .62;
+function U() { // screen direction of world Z (feature map width): frontal → oblique
+  const ux = VP.lerp(1, Math.cos(ANG) * F, cam.ob), uy = VP.lerp(0, -Math.sin(ANG) * F, cam.ob); return [ux, uy];
+}
+function P(X, Y, Z) { const [ux, uy] = U(); return [(X + Z * ux - cam.fx) * cam.zoom + W * cam.sx, (-Y + Z * uy) * cam.zoom + H * cam.sy]; }
+
+// ---------------- section → camera position ----------------
+const secs = $$('main section');
+function camFromScroll() {
+  let t = 0; const y = VP.lenis ? VP.lenis.animatedScroll : scrollY;
+  secs.forEach((s, i) => { if (i) t += VP.smooth(0, 1, (y - (s.offsetTop - H * .85)) / (H * .75)); });
+  camT = t; const ks = CAM(), i = Math.min(ks.length - 2, Math.floor(t)), f = t - i;
+  for (const k of ['fx', 'zoom', 'ob', 'sx', 'sy']) cam[k] = VP.lerp(ks[i][k], ks[i + 1][k], f);
+}
+
+// ---------------- interaction state ----------------
+let mx = -1, my = -1, hoverCell = null, sweep = 0, hotProj = -1, hotLink = -1;
+addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+$$('#list .proj').forEach((el, i) => { el.onmouseenter = () => { hotProj = i; el.classList.add('lit'); }; el.onmouseleave = () => { hotProj = -1; el.classList.remove('lit'); }; });
+$$('#links a').forEach((el, i) => { el.onmouseenter = () => (hotLink = i); el.onmouseleave = () => (hotLink = -1); });
+let logits = [0, 0, 0, 0], probs = [.25, .25, .25, .25];
+
+// ---------------- drawing ----------------
+function drawMap(X, img, w, h, cell, alpha = 1) {
+  const [ux, uy] = U(); const [tx, ty] = P(X, h * cell / 2, -w * cell / 2);
+  ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(ux * cell * cam.zoom * DPR, uy * cell * cam.zoom * DPR, 0, cell * cam.zoom * DPR, tx * DPR, ty * DPR);
+  ctx.drawImage(img, 0, 0); ctx.lineWidth = 1 / (cell * cam.zoom); ctx.strokeStyle = rgba(COL.fg, .5); ctx.strokeRect(0, 0, w, h); ctx.restore();
+}
+const ln = (a, b, c, wdt = 1) => { ctx.strokeStyle = c; ctx.lineWidth = wdt; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+const label = (p, txt, a = .75, align = 'center') => { ctx.fillStyle = rgba(COL.fg, a); ctx.font = '500 10px "JetBrains Mono"'; ctx.textAlign = align; ctx.fillText(txt.toUpperCase(), p[0], p[1]); };
+const neuron = (X, Y) => P(X, Y, 0);
+
+function drawInputGrid() {
+  // in the hero the input is drawn cell by cell so the grid reads; once oblique, as an image
+  const l = L[0], cell = l.cell;
+  if (cam.ob > .02) { drawMap(l.x, inputImg, GW, GH, cell); return; }
+  const z = cam.zoom * cell, [ox, oy] = P(0, GH * cell / 2, -GW * cell / 2), gap = Math.max(1, z * .12);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const v = input[y * GW + x];
+    ctx.fillStyle = v > .04 ? rgba(COL.fg, .18 + v * .82) : rgba(COL.fg, .05);
+    ctx.fillRect(ox + x * z, oy + y * z, z - gap, z - gap);
+  }
+  // kernel window: under the cursor, or sweeping like a real convolution when idle
+  let cx, cy;
+  if (mx > ox && mx < ox + GW * z && my > oy && my < oy + GH * z) { cx = Math.floor((mx - ox) / z); cy = Math.floor((my - oy) / z); }
+  else { sweep = (sweep + .6) % (GW * GH / 2); const k = Math.floor(sweep) * 2; cy = Math.floor(k / GW) % GH; cx = k % GW; }
+  cx = VP.clamp(cx, 1, GW - 2); cy = VP.clamp(cy, 1, GH - 2); hoverCell = [cx, cy];
+  ctx.strokeStyle = rgba(COL.ember, 1); ctx.lineWidth = 2; ctx.strokeRect(ox + (cx - 1) * z - 1, oy + (cy - 1) * z - 1, z * 3, z * 3);
+  ctx.fillStyle = rgba(COL.ember, .25); ctx.fillRect(ox + (cx - 1) * z, oy + (cy - 1) * z, z * 3 - gap, z * 3 - gap);
+  return [ox + (cx + 2) * z, oy + (cy - 1) * z];
+}
+
+let inputImg;
+function frame() {
+  camFromScroll();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  const t = performance.now() / 1000;
+
+  // ---- input ----
+  const anchor = drawInputGrid();
+  const ro = $('#readout');
+  if (anchor && cam.ob < .02 && hoverCell) {
+    const [cx, cy] = hoverCell, kn = KN[Math.floor(t / 2.5) % 4], k = K[kn];
+    const patch = [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => input[(cy + j) * GW + cx + i]));
+    const sum = patch.reduce((s, v, i) => s + v * k[i], 0);
+    ro.innerHTML = `<div>kernel · ${kn}</div><div class="row"><div class="m">${patch.map(v => `<span>${v.toFixed(1)}</span>`).join('')}</div>×<div class="m">${k.map(v => `<span>${(+v.toFixed(2))}</span>`).join('')}</div></div><div class="row"><span>Σ ${sum.toFixed(2)} → ReLU</span><b>${Math.max(0, sum).toFixed(2)}</b></div><div style="opacity:.6">pixel (${cx}, ${cy})</div>`;
+    const rx = Math.min(anchor[0] + 14, W - 260), ry = Math.max(70, anchor[1] - 10);
+    ro.style.transform = `translate(${rx}px,${ry}px)`; ro.style.opacity = 1;
+  } else ro.style.opacity = 0;
+  label(P(0, -GH * L[0].cell / 2 - 26, 0), 'input · 1@96×32', cam.ob);
+
+  // ---- input → conv1 projection lines (receptive field) ----
+  if (cam.ob > .05) {
+    const a = cam.ob, k = (Math.floor(t * 3) % 40) / 40, zc = (-GW / 2 + 8 + k * (GW - 16)) * L[0].cell, yc = 4;
+    const src = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => P(L[0].x, yc + j * 3 * L[0].cell, zc + i * 3 * L[0].cell));
+    const dst = P(L[1].x, yc * L[1].cell / L[0].cell, zc * L[1].cell / L[0].cell);
+    src.forEach(s => ln(s, dst, rgba(COL.ember, .7 * a)));
+    ctx.fillStyle = rgba(COL.ember, .3 * a); ctx.beginPath(); src.forEach((s, i) => (i ? ctx.lineTo(...s) : ctx.moveTo(...s))); ctx.fill();
+  }
+
+  // ---- conv1, conv2 stacks ----
+  [1, 2].forEach(li => {
+    const l = L[li], imgs = li === 1 ? maps1 : maps2;
+    imgs.forEach((img, i) => drawMap(l.x + i * l.dx, img, l.w, l.h, l.cell, cam.ob));
+    label(P(l.x + l.n * l.dx / 2, -l.h * l.cell / 2 - 30, 0), `${l.name} · ${l.n}@${l.w}×${l.h}`, cam.ob);
+  });
+  // conv1 → conv2 pyramid
+  if (cam.ob > .05) {
+    const l1 = L[1], l2 = L[2], X1 = l1.x + (l1.n - 1) * l1.dx, k = (Math.floor(t * 2) % 20) / 20;
+    const z1 = (-l1.w / 2 + 6 + k * (l1.w - 12)) * l1.cell, z2 = z1 * (l2.cell / 2) / l1.cell;
+    const src = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => P(X1, 2 + j * 2 * l1.cell, z1 + i * 2 * l1.cell));
+    src.forEach(s => ln(s, P(l2.x, 2, z2), rgba(COL.ember, .6 * cam.ob)));
+  }
+
+  // ---- dense: one unit per project ----
+  const l2 = L[2], l3 = L[3], l4 = L[4];
+  const dense = C.projects.map((p, i) => [l3.x, (2 - i) * 62]);
+  const outs = C.links.map((_, i) => [l4.x, (1.5 - i) * 74]);
+  const last = [l2.x + (l2.n - 1) * l2.dx, 0];
+  const fanSrc = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(([i, j]) => P(last[0], j * l2.h * l2.cell / 2, i * l2.w * l2.cell / 2));
+  dense.forEach((d, i) => fanSrc.forEach(s => ln(s, neuron(...d), rgba(COL.fg, (hotProj === i ? .55 : .1) * cam.ob), hotProj === i ? 1.4 : .7)));
+  // dense → softmax, fully connected, with pulses travelling forward
+  dense.forEach((d, i) => outs.forEach((o, j) => {
+    const a = neuron(...d), b = neuron(...o), w = Math.sin(i * 1.7 + j * 2.3);
+    const lit = hotProj === i || hotLink === j;
+    ln(a, b, w > 0 ? rgba(COL.fg, (lit ? .7 : .22) * cam.ob) : rgba(COL.ember, (lit ? .8 : .3) * cam.ob), (lit ? 1.6 : .4 + Math.abs(w)));
+    const ph = (t * .5 + i * .13 + j * .29) % 1; ctx.fillStyle = rgba(COL.fg, .8 * cam.ob);
+    ctx.beginPath(); ctx.arc(VP.lerp(a[0], b[0], ph), VP.lerp(a[1], b[1], ph), 1.8, 0, 7); ctx.fill();
+  }));
+  dense.forEach((d, i) => {
+    const p = neuron(...d), r = (hotProj === i ? 15 : 11) * Math.min(1.3, cam.zoom);
+    ctx.fillStyle = rgba(hotProj === i ? COL.ember : COL.bg, cam.ob); ctx.strokeStyle = rgba(COL.fg, cam.ob); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); ctx.stroke();
+    label([p[0] - r - 10, p[1] + 3], C.projects[i].name.split(':')[0].split(' ').slice(0, 2).join(' '), .8 * cam.ob, 'right');
+  });
+  label([neuron(l3.x, -190)[0], neuron(l3.x, -190)[1]], 'dense · 5', cam.ob);
+
+  // ---- softmax: hovering a link raises its logit ----
+  logits = logits.map((v, i) => v + ((hotLink === i ? 2.4 : i === 0 ? .6 : 0) - v) * .08);
+  const ex = logits.map(Math.exp), sm = ex.reduce((a, b) => a + b, 0); probs = ex.map(v => v / sm);
+  outs.forEach((o, i) => {
+    const p = neuron(...o), r = 11 * Math.min(1.3, cam.zoom), top = probs.indexOf(Math.max(...probs)) === i;
+    ctx.fillStyle = rgba(top ? COL.fg : COL.bg, cam.ob); ctx.strokeStyle = rgba(COL.fg, cam.ob); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = rgba(COL.fg, .85 * cam.ob); ctx.fillRect(p[0] + r + 10, p[1] - 4, probs[i] * 160 * Math.min(1.2, cam.zoom), 8);
+    label([p[0] + r + 10, p[1] - 10], `${C.links[i].label} ${probs[i].toFixed(2)}`, .85 * cam.ob, 'left');
+    const el = $('#p' + i); if (el) el.textContent = probs[i].toFixed(2);
+  });
+  label([neuron(l4.x, -170)[0], neuron(l4.x, -170)[1]], 'softmax · 4', cam.ob);
+  const am = probs.indexOf(Math.max(...probs)); $('#pred').textContent = `argmax → ${C.links[am].label} · p = ${probs[am].toFixed(2)}`;
+
+  requestAnimationFrame(frame);
+}
+
+document.fonts.ready.then(() => {
+  readColours(); rasterise(); paintMaps();
+  inputImg = (() => { const c = document.createElement('canvas'); c.width = GW; c.height = GH; const x = c.getContext('2d'); const id = x.createImageData(GW, GH); const lo = mix(COL.bg, COL.deep, .55);
+    for (let i = 0; i < GW * GH; i++) { const col = mix(lo, COL.fg, input[i]); id.data.set([col[0], col[1], col[2], 255], i * 4); } x.putImageData(id, 0, 0); return c; })();
+  frame();
+});
+addEventListener('vp-theme', () => setTimeout(() => { readColours(); paintMaps(); const x = inputImg.getContext('2d'); const id = x.createImageData(GW, GH); const lo = mix(COL.bg, COL.deep, .55); for (let i = 0; i < GW * GH; i++) { const col = mix(lo, COL.fg, input[i]); id.data.set([col[0], col[1], col[2], 255], i * 4); } x.putImageData(id, 0, 0); }, 650));
+</script>
+</body>
+</html>

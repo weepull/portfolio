@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-force-theme="red">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Timecode · Vipul Parmar</title>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
+<script src="content.js"></script>
+<style>
+  /* each section is a shot: a sticky frame that the next shot cuts over */
+  /* shot i stays pinned while shot i+1 cuts in over it: overlap 200vh. height = 300vh + dwell */
+  .shot { position: relative; }
+  .shot + .shot { margin-top: -200vh; }
+  .hero { height: 270vh; } .about { height: 520vh; } .work { height: 760vh; } .exp-s { height: 380vh; } .contact { height: 220vh; }
+  .frame { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--bg); will-change: clip-path, filter, transform; }
+  .frame .safe { position: absolute; inset: 7vh 5vw; pointer-events: none; z-index: 3; }
+  .frame .safe i { position: absolute; width: 22px; height: 22px; border: 0 solid color-mix(in srgb, var(--fg) 55%, transparent); }
+  .safe i:nth-child(1) { left: 0; top: 0; border-width: 1px 0 0 1px; } .safe i:nth-child(2) { right: 0; top: 0; border-width: 1px 1px 0 0; }
+  .safe i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 1px 1px; } .safe i:nth-child(4) { right: 0; bottom: 0; border-width: 0 1px 1px 0; }
+  .slug { position: absolute; left: 5vw; top: calc(7vh + 34px); z-index: 4; opacity: .75; }
+  .kicker { opacity: .7; margin-bottom: 3vh; }
+  h2 { font-size: clamp(44px, 7vw, 120px); font-weight: 800; letter-spacing: -.06em; line-height: .86; }
+  h2 em { font-family: 'Instrument Serif'; font-weight: 400; letter-spacing: -.02em; }
+
+  /* letterboxed hero */
+  .hero .frame { display: grid; place-items: center; }
+  .bars::before, .bars::after { content: ""; position: absolute; left: 0; right: 0; height: 11vh; background: var(--deep); z-index: 5; transition: height 1.2s var(--ease); }
+  .bars::before { top: 0; } .bars::after { bottom: 0; }
+  .name { font-size: 32vw; white-space: nowrap; }
+  .sub { position: absolute; right: 8vw; bottom: 19vh; font-size: 7vw; z-index: 4; }
+  .hero .meta { position: absolute; left: 5vw; top: calc(11vh + 24px); z-index: 4; }
+
+  /* film leader countdown */
+  .leader { position: fixed; inset: 0; z-index: 80; background: var(--deep); display: grid; place-items: center; color: var(--cream); }
+  .leader svg { width: min(70vh, 70vw); height: min(70vh, 70vw); }
+  .leader .n { font: 800 22vh 'Inter Tight'; letter-spacing: -.05em; }
+  .leader.gone { opacity: 0; pointer-events: none; transition: opacity .25s; }
+
+  /* about plays as subtitles */
+  .about .frame { display: grid; place-items: center; }
+  .about .bg { position: absolute; left: 5vw; top: 16vh; font-size: 18vw; font-weight: 800; letter-spacing: -.07em; line-height: .8; opacity: .08; }
+  .subs { position: absolute; left: 50%; bottom: 18vh; transform: translateX(-50%); width: min(1000px, 84vw); text-align: center; }
+  .subs .srt { white-space: pre; font: 500 11px 'JetBrains Mono'; opacity: .6; margin-bottom: 14px; letter-spacing: .04em; }
+  .subs .line { display: inline; font-size: clamp(24px, 2.6vw, 40px); line-height: 1.35; font-weight: 600; letter-spacing: -.02em; background: color-mix(in srgb, var(--deep) 80%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 2px 12px; }
+  .about .count { position: absolute; right: 5vw; top: calc(7vh + 34px); z-index: 4; }
+
+  /* work: a strip of clips that slides as you scroll */
+  .work .frame { padding: calc(7vh + 34px) 5vw 0; }
+  .strip { position: absolute; left: 0; top: 30vh; display: flex; gap: 3vw; padding-left: 5vw; will-change: transform; }
+  .clip { width: min(520px, 38vw); flex: none; }
+  .clip .tc { display: flex; justify-content: space-between; border-top: 1px solid var(--fg); padding-top: 10px; margin-bottom: 18px; }
+  .clip .proj h3 { font-size: clamp(26px, 2.4vw, 38px); }
+  .clip .proj-line { font-size: 15px; }
+  .clip .stats dt { font-size: 24px; }
+  .clip .pair { max-width: 360px; }
+  .clip .ph { aspect-ratio: 16 / 8; }
+
+  .exp-s .frame { padding: calc(7vh + 80px) 5vw 0; }
+  .exp-s .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 5vw; margin-top: 5vh; }
+  .exp-s .exp { padding: 16px 0; grid-template-columns: 150px 1fr; }
+  .exp-s .exp h4 { font-size: 20px; } .exp-s .exp ul { font-size: 13.5px; } .exp-s .org { font-size: 16px; }
+  .exp-s .skill { grid-template-columns: 130px 1fr; padding: 9px 0; } .exp-s .skill p, .exp-s .pub { font-size: 13px; }
+
+  .contact .frame { padding: calc(7vh + 80px) 5vw 0; }
+  .contact h2 { font-size: 13vw; margin-bottom: 5vh; }
+  .endcard { position: absolute; right: 5vw; top: calc(7vh + 34px); text-align: right; opacity: .7; }
+
+  /* HUD: timecode, transport, scrub bar */
+  .hud { position: fixed; z-index: 60; pointer-events: none; }
+  .tc-big { right: 28px; bottom: 116px; text-align: right; }
+  .tc-big b { display: block; font: 500 30px 'JetBrains Mono'; letter-spacing: -.02em; }
+  .tc-big .rec { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ember); margin-right: 6px; animation: blink 1s steps(2) infinite; }
+  .transport { left: 28px; bottom: 116px; }
+  .transport b { display: block; font: 500 30px 'JetBrains Mono'; letter-spacing: -.02em; }
+  .scrub { position: fixed; left: 28px; right: 28px; bottom: 74px; height: 34px; z-index: 60; touch-action: none; }
+  .scrub .seg { position: absolute; top: 10px; height: 14px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 22%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 45%, transparent); font: 500 9px/12px 'JetBrains Mono'; letter-spacing: .06em; text-transform: uppercase; padding: 0 6px; overflow: hidden; white-space: nowrap; cursor: pointer; transition: background .3s; }
+  .scrub .seg.on { background: color-mix(in srgb, var(--fg) 60%, transparent); color: var(--bg); }
+  .scrub .ph2 { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--cream); box-shadow: 0 0 0 1px var(--deep); cursor: ew-resize; }
+  .scrub .ph2::before { content: ""; position: absolute; top: -6px; left: -6px; border: 7px solid transparent; border-top-color: var(--cream); }
+  .scrub .ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--fg) 40%, transparent) 0 1px, transparent 1px 10px); }
+  .rew .frame { filter: contrast(1.1) saturate(.8); }
+  .rew .frame::after { content: ""; position: absolute; inset: 0; z-index: 9; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.08) 0 2px, transparent 2px 5px); }
+</style>
+</head>
+<body id="top">
+
+<div class="leader" id="leader"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="1"/><path d="M100 0V200M0 100H200" stroke="currentColor" stroke-width="1"/><path id="sweep" fill="currentColor" opacity=".22"/><text x="100" y="128" text-anchor="middle" class="n" id="ln" fill="currentColor" style="font:800 80px 'Inter Tight'">3</text></svg></div>
+
+<section class="shot hero" id="s-hero" data-name="Title">
+  <div class="frame bars">
+    <div class="safe"><i></i><i></i><i></i><i></i></div>
+    <h1 class="name display" aria-label="Vipul Parmar">VIPUL</h1>
+    <div class="sub serif-i">Parmar</div>
+    <div class="meta mono">Mumbai, India</div>
+  </div>
+</section>
+
+<section class="shot about" id="about" data-name="About" data-tr="wipe">
+  <div class="frame">
+    <div class="safe"><i></i><i></i><i></i><i></i></div>
+    <div class="slug mono">SC 02 · About · Int. Mumbai</div>
+    <div class="count mono" id="subcount">1 / 4</div>
+    <div class="bg">About</div>
+    <div class="subs"><div class="srt" id="srt"></div><span class="line" id="subline"></span></div>
+  </div>
+</section>
+
+<section class="shot work" id="work" data-name="Work" data-tr="iris">
+  <div class="frame">
+    <div class="safe"><i></i><i></i><i></i><i></i></div>
+    <div class="slug mono">SC 03 · Work · 5 clips</div>
+    <h2 style="margin-top:4vh">Selected <em>clips.</em></h2>
+    <div class="strip" id="strip"></div>
+  </div>
+</section>
+
+<section class="shot exp-s" id="experience" data-name="Experience" data-tr="dissolve">
+  <div class="frame">
+    <div class="safe"><i></i><i></i><i></i><i></i></div>
+    <div class="slug mono">SC 04 · Experience</div>
+    <h2>The <em>credits.</em></h2>
+    <div class="cols"><div id="exp"></div><div><div class="kicker mono" style="margin-top:16px">Writing</div><div id="pubs"></div><div class="kicker mono" style="margin-top:4vh">Skills</div><div id="skills"></div></div></div>
+  </div>
+</section>
+
+<section class="shot contact" id="contact" data-name="Contact" data-tr="whip">
+  <div class="frame">
+    <div class="safe"><i></i><i></i><i></i><i></i></div>
+    <div class="slug mono">SC 05 · Contact</div>
+    <h2>Roll <em>credits.</em></h2>
+    <div id="links" style="max-width:900px"></div>
+    <div class="endcard mono">End of reel<br>Vipul Parmar · 2026</div>
+  </div>
+</section>
+
+<div class="hud transport mono" id="transport">Transport<b id="speed">❚❚ 0.0×</b></div>
+<div class="hud tc-big mono"><span class="rec"></span>TC<b id="tc">00:00:00:00</b></div>
+<div class="scrub" id="scrub"><div class="ticks"></div><div class="ph2" id="ph"></div></div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script>
+VP.init({ active: 'Work' });
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const C = VP.C, FPS = 25, PX_PER_FRAME = 3;
+$('#exp').innerHTML = VP.expHTML(); $('#pubs').innerHTML = VP.pubsHTML(); $('#skills').innerHTML = VP.skillsHTML(); $('#links').innerHTML = VP.linksHTML();
+const tcOf = px => { const f = Math.max(0, Math.round(px / PX_PER_FRAME)); const p = n => String(n).padStart(2, '0'); return `${p(Math.floor(f / FPS / 3600))}:${p(Math.floor(f / FPS / 60) % 60)}:${p(Math.floor(f / FPS) % 60)}:${p(f % FPS)}`; };
+
+// ---------- film leader countdown (skips on scroll, click or key) ----------
+(function leader() {
+  const L = $('#leader'); let t0 = performance.now(), done = false;
+  const end = () => { if (done) return; done = true; L.classList.add('gone'); setTimeout(() => L.remove(), 300); gsap.from('.name', { scale: 1.08, duration: 1.6, ease: 'expo.out' }); };
+  ['wheel', 'pointerdown', 'keydown', 'touchstart'].forEach(e => addEventListener(e, end, { once: true }));
+  (function tick() {
+    if (done) return;
+    const t = (performance.now() - t0) / 1000, n = 3 - Math.floor(t / .7), a = (t % .7) / .7 * Math.PI * 2;
+    if (n < 1) return end();
+    $('#ln').textContent = n;
+    const x = 100 + Math.sin(a) * 92, y = 100 - Math.cos(a) * 92;
+    $('#sweep').setAttribute('d', `M100 100L100 8A92 92 0 ${a > Math.PI ? 1 : 0} 1 ${x} ${y}Z`);
+    requestAnimationFrame(tick);
+  })();
+})();
+
+// ---------- cuts: each shot transitions in over the previous one, scrubbed by scroll ----------
+const TR = {
+  wipe: (f, p) => { f.style.clipPath = `inset(0 0 0 ${(1 - p) * 100}%)`; f.style.boxShadow = p < 1 ? 'inset 2px 0 0 var(--cream)' : 'none'; },
+  iris: (f, p) => { f.style.clipPath = `circle(${p * 75}% at 50% 50%)`; },
+  dissolve: (f, p) => { f.style.opacity = p; f.style.filter = `blur(${(1 - p) * 8}px)`; },
+  whip: (f, p) => { f.style.transform = `translateX(${(1 - VP.smooth(0, 1, p)) * 100}%)`; f.style.filter = `blur(${Math.sin(p * Math.PI) * 14}px)`; },
+};
+const shots = $$('.shot');
+shots.forEach((s, i) => {
+  s.style.zIndex = i + 1;
+  const tr = s.dataset.tr; if (!tr) return;
+  const f = s.querySelector('.frame');
+  TR[tr](f, 0);
+  ScrollTrigger.create({ trigger: s, start: 'top top', end: () => '+=' + innerHeight, onUpdate: st => TR[tr](f, VP.smooth(0, 1, st.progress)) });
+});
+
+// ---------- about: the bio plays as subtitles ----------
+const subs = C.bio.match(/[^.]+\./g).map(s => s.trim());
+let lastSub = -1;
+$('#subline').textContent = subs[0]; $('#srt').textContent = '1\n00:00:14,200 --> 00:00:18,300'; $('#subcount').textContent = `1 / ${subs.length}`;
+ScrollTrigger.create({ trigger: '#about', start: () => 'top+=' + innerHeight + ' top', end: () => 'bottom-=' + 2 * innerHeight + ' top', onUpdate: st => {
+  const k = VP.clamp(Math.floor(st.progress * subs.length), 0, subs.length - 1);
+  if (k === lastSub) return; lastSub = k;
+  const s0 = 14.2 + k * 4.4, fmt = v => `00:00:${String(Math.floor(v)).padStart(2, '0')},${String(Math.round((v % 1) * 1000)).padStart(3, '0')}`;
+  $('#srt').textContent = `${k + 1}\n${fmt(s0)} --> ${fmt(s0 + 4.1)}`;
+  $('#subline').textContent = subs[k];
+  $('#subcount').textContent = `${k + 1} / ${subs.length}`;
+  gsap.fromTo('#subline', { opacity: 0 }, { opacity: 1, duration: .25 });
+} });
+
+// ---------- work strip ----------
+$('#strip').innerHTML = C.projects.map((p, i) => {
+  const tin = tcOf(9000 + i * 2400), tout = tcOf(9000 + i * 2400 + 1900);
+  return `<div class="clip"><div class="tc mono"><span>IN ${tin}</span><span>OUT ${tout}</span></div>${VP.projectHTML(p, i)}</div>`;
+}).join('');
+const strip = $('#strip');
+ScrollTrigger.create({ trigger: '#work', start: () => 'top+=' + innerHeight + ' top', end: () => 'bottom-=' + 2 * innerHeight + ' top', onUpdate: st => {
+  const max = strip.scrollWidth - innerWidth + innerWidth * .05;
+  strip.style.transform = `translateX(${-st.progress * max}px)`;
+} });
+
+// ---------- scrub bar: segments per shot, drag the playhead to scrub ----------
+const scrub = $('#scrub'), ph = $('#ph');
+let total = 1, segs = [];
+function layoutScrub() {
+  total = document.documentElement.scrollHeight - innerHeight;
+  scrub.querySelectorAll('.seg').forEach(n => n.remove());
+  segs = shots.map((s, i) => {
+    const a = Math.max(0, s.offsetTop) / total, b = Math.min(1, (s.offsetTop + s.offsetHeight - innerHeight * (i === shots.length - 1 ? 1 : 2)) / total);
+    const el = document.createElement('div'); el.className = 'seg'; el.textContent = `SC${String(i + 1).padStart(2, '0')} ${s.dataset.name}`;
+    el.style.left = `calc(${a * 100}% + 1px)`; el.style.width = `calc(${Math.max(.02, b - a) * 100}% - 2px)`;
+    el.onclick = () => VP.lenis && VP.lenis.scrollTo(s.offsetTop + (i ? innerHeight : 0), { duration: 1.6 });
+    scrub.insertBefore(el, ph); return [a, b, el];
+  });
+}
+layoutScrub(); addEventListener('resize', layoutScrub); addEventListener('load', layoutScrub);
+let dragging = false;
+const seek = e => { const r = scrub.getBoundingClientRect(); const p = VP.clamp((e.clientX - r.left) / r.width, 0, 1); VP.lenis ? VP.lenis.scrollTo(p * total, { immediate: true }) : scrollTo(0, p * total); };
+ph.addEventListener('pointerdown', e => { dragging = true; ph.setPointerCapture(e.pointerId); e.stopPropagation(); });
+ph.addEventListener('pointermove', e => dragging && seek(e));
+ph.addEventListener('pointerup', () => (dragging = false));
+
+// ---------- HUD loop: timecode, transport speed, rewind look ----------
+let idle = 0;
+(function hud() {
+  const y = VP.lenis ? VP.lenis.animatedScroll : scrollY, v = VP.velocity();
+  $('#tc').textContent = tcOf(y);
+  const p = y / total; ph.style.left = p * 100 + '%';
+  segs.forEach(([a, b, el]) => el.classList.toggle('on', p >= a - .001 && p <= b + .02));
+  const sp = Math.abs(v) / 6;
+  idle = Math.abs(v) < .05 ? idle + 1 : 0;
+  $('#speed').textContent = idle > 8 ? '❚❚ 0.0×' : v < 0 ? `◀◀ REW ${sp.toFixed(1)}×` : `${sp > 2 ? '▶▶' : '▶'} ${Math.max(1, sp).toFixed(1)}×`;
+  document.body.classList.toggle('rew', v < -1.5);
+  requestAnimationFrame(hud);
+})();
+</script>
+</body>
+</html>
